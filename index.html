@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#d77c43" />
+  <title>Senja di Lapangan — Sepak Bola Kampung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <div id="game-root" aria-label="Permainan sepak bola 3D desa"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">☀</span><span><b>SENJA</b><small>DI LAPANGAN</small></span></div>
+      <div class="match-pill"><span class="live-dot"></span> PERTANDINGAN PERSAHABATAN</div>
+      <button id="sound-toggle" class="icon-button" aria-label="Matikan suara" title="Suara">♫</button>
+    </header>
+    <section class="hud" aria-live="polite">
+      <div class="scoreboard">
+        <div class="team-score home"><span class="team-crest">☀</span><span class="team-name">KAMPUNG</span><strong id="home-score">0</strong></div>
+        <div class="score-center"><span id="match-clock">05:00</span><small>BABAK 1</small></div>
+        <div class="team-score away"><strong id="away-score">0</strong><span class="team-name">TETANGGA</span><span class="away-crest">◆</span></div>
+      </div>
+      <div class="match-status"><span class="status-line"></span><span id="status-copy">SIAP KICK-OFF</span><span class="status-line"></span></div>
+    </section>
+    <div class="bottom-left hud-card">
+      <div class="player-label"><span class="player-dot"></span><span>PEMAIN 01</span><small>GELANDANG</small></div>
+      <div class="meter-row"><span>STAMINA</span><div class="meter"><i id="stamina-fill"></i></div><b id="stamina-num">100</b></div>
+      <div class="meter-row power-row"><span>TENDANGAN</span><div class="meter"><i id="power-fill"></i></div><b id="power-num">0%</b></div>
+    </div>
+    <div class="bottom-right hint-card"><span class="hint-key">WASD</span> BERGERAK <i></i><span class="hint-key">SPACE</span> TENDANG <i></i><span class="hint-key">E</span> OPER</div>
+    <div id="toast" class="toast"></div>
+    <div id="announcement" class="announcement"><span>⚽</span><b>GOOOL!</b><small id="goal-caption">SORAKAN SATU KAMPUNG!</small></div>
+    <div id="start-screen" class="screen-card">
+      <div class="card-kicker"><span>✦</span> LAGA SORE INI <span>✦</span></div>
+      <h1>Senja di<br><em>Lapangan.</em></h1>
+      <p>Debu beterbangan, bambu bergetar, dan satu kampung menahan napas. Waktunya jadi legenda sore ini.</p>
+      <div class="match-facts"><span>⚽ &nbsp;5 lawan 5</span><span>◷ &nbsp;5 menit</span><span>☼ &nbsp;Desa Sukamaju</span></div>
+      <button id="play-button" class="primary-button">MULAI PERTANDINGAN <span>→</span></button>
+      <small class="card-foot">GERAKAN <b>W A S D</b> &nbsp;·&nbsp; TENDANG <b>SPACE</b></small>
+    </div>
+    <div id="end-screen" class="screen-card end-card hidden">
+      <div class="card-kicker"><span>✦</span> WAKTU HABIS <span>✦</span></div>
+      <h1 id="result-title">Peluit Akhir!</h1>
+      <p id="result-copy">Pertandingan yang seru di bawah langit senja.</p>
+      <div class="final-score"><span>KAMPUNG</span><b id="final-home">0</b><i>—</i><b id="final-away">0</b><span>TETANGGA</span></div>
+      <button id="replay-button" class="primary-button">MAIN LAGI <span>↻</span></button>
+    </div>
+    <div id="touch-controls" class="touch-controls">
+      <div id="joystick" class="joystick"><div class="joy-ring"></div><div id="joy-knob" class="joy-knob"></div></div>
+      <div class="touch-actions"><button id="pass-touch" class="action-button pass-button"><span>↗</span><small>OPER</small></button><button id="kick-touch" class="action-button kick-button"><span>⚽</span><small>TENDANG</small></button></div>
+    </div>
+    <div class="corner-note">SUKAMAJU · JAWA TENGAH <span>•</span> 16:42 WIB</div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
