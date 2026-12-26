@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Bola Kampung</title>
+  <style>
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#7dd3fc;font-family:system-ui,-apple-system,sans-serif;touch-action:none} canvas{display:block;width:100%;height:100%;image-rendering:auto}
+  </style>
+</head>
+<body><canvas id="game"></canvas>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,DPR,scale;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);scale=Math.min(W/900,H/560)}resize();addEventListener('resize',resize);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase?.()??e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();kick()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let field,ball,team,foes,score,time,last=0,running=false,started=false,particles=[],gameOver=false,joy={x:0,y:0,active:false,id:null};
+function reset(){
+  field={x:W*.08,y:H*.13,w:W*.84,h:H*.74};
+  const cx=field.x+field.w/2,cy=field.y+field.h/2;
+  ball={x:cx,y:cy,vx:0,vy:0,r:Math.max(10,scale*12)};
+  team=[{x:cx-170*scale,y:cy,vx:0,vy:0,c:'#ef4444',kind:0},{x:cx-270*scale,y:cy-85*scale,vx:0,vy:0,c:'#f59e0b',kind:1},{x:cx-260*scale,y:cy+95*scale,vx:0,vy:0,c:'#3b82f6',kind:2}];
+  foes=[{x:cx+170*scale,y:cy,vx:0,vy:0,c:'#2563eb',kind:1},{x:cx+270*scale,y:cy-85*scale,vx:0,vy:0,c:'#22c55e',kind:2},{x:cx+260*scale,y:cy+95*scale,vx:0,vy:0,c:'#ec4899',kind:0}];
+  score=[0,0];time=60;particles=[];running=true;started=true;gameOver=false;
+}
+function kick(){if(!running)return;let p=team[0],dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);if(d<65*scale){let mag=Math.hypot(p.vx,p.vy);ball.vx+=dx/d*(7*scale+mag*.2);ball.vy+=dy/d*(7*scale+mag*.2);for(let i=0;i<8;i++)particles.push({x:ball.x,y:ball.y,vx:(Math.random-.5)*4,vy:(Math.random-.5)*4,a:1,c:'#fff'})}}
+function clampToField(p){p.x=Math.max(field.x+28*scale,Math.min(field.x+field.w-28*scale,p.x));p.y=Math.max(field.y+28*scale,Math.min(field.y+field.h-28*scale,p.y))}
+function movePlayer(dt){let p=team[0],ax=(joy.active?joy.x:0)+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(joy.active?joy.y:0)+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;p.vx=ax*210*scale;p.vy=ay*210*scale;p.x+=p.vx*dt;p.y+=p.vy*dt;clampToField(p)}
+function ai(dt){team.slice(1).forEach((p,i)=>{let tx=ball.x-(i===0?35*scale:70*scale),ty=ball.y+(i===0?0:(i===1?-55*scale:55*scale));let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;p.vx=dx/d*120*scale;p.vy=dy/d*120*scale;p.x+=p.vx*dt;p.y+=p.vy*dt;clampToField(p)});foes.forEach((p,i)=>{let tx=ball.x+(i===0?35*scale:70*scale),ty=ball.y+(i===0?0:(i===1?-55*scale:55*scale));let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;p.vx=dx/d*(125+Math.sin(time+i)*10)*scale;p.vy=dy/d*(125+Math.sin(time+i)*10)*scale;p.x+=p.vx*dt;p.y+=p.vy*dt;clampToField(p)})}
+function collision(a,b){let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),rad=(a.r||18*scale)+(b.r||18*scale);if(d>0&&d<rad){let nx=dx/d,ny=dy/d,over=(rad-d)/2;a.x-=nx*over;a.y-=ny*over;b.x+=nx*over;b.y+=ny*over;if(b===ball){b.vx+=nx*1.5*scale;b.vy+=ny*1.5*scale}}}
+function update(dt){if(!running)return;time-=dt;if(time<=0){time=0;running=false;gameOver=true}movePlayer(dt);ai(dt);
+  [...team,...foes].forEach(p=>collision(p,ball));
+  ball.vx*=.992;ball.vy*=.992;ball.x+=ball.vx*dt*60;ball.y+=ball.vy*dt*60;
+  if(ball.x-ball.r<field.x){ball.vx=Math.abs(ball.vx)*.85;ball.x=field.x+ball.r} if(ball.x+ball.r>field.x+field.w){ball.vx=-Math.abs(ball.vx)*.85;ball.x=field.x+field.w-ball.r} if(ball.y-ball.r<field.y){ball.vy=Math.abs(ball.vy)*.85;ball.y=field.y+ball.r} if(ball.y+ball.r>field.y+field.h){ball.vy=-Math.abs(ball.vy)*.85;ball.y=field.y+field.h-ball.r}
+  let gx=field.x, gx2=field.x+field.w, gy=field.y+field.h*.36,gy2=field.y+field.h*.64;
+  if(ball.x-ball.r<gx&&ball.y>gy&&ball.y<gy2){score[1]++;resetRound()} if(ball.x+ball.r>gx2&&ball.y>gy&&ball.y<gy2){score[0]++;resetRound()}
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a-=.03});particles=particles.filter(p=>p.a>0)
+}
+function resetRound(){ball.x=field.x+field.w/2;ball.y=field.y+field.h/2;ball.vx=ball.vy=0}
+function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawVillage(){
+  ctx.fillStyle='#79c85a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#65b84a';for(let i=0;i<20;i++){ctx.beginPath();ctx.arc((i*137)%W,(i*89)%H,Math.max(18,scale*30),0,7);ctx.fill()}
+  // background road
+  ctx.fillStyle='#d9c18b';ctx.fillRect(0,H*.86,W,H*.14);ctx.fillStyle='#b99f72';ctx.fillRect(0,H*.86,W,3*scale);
+  // houses
+  drawHouse(W*.08,H*.02,scale*1.1,'#e8b477','#8b4a32');drawHouse(W*.73,H*.02,scale*1.25,'#f1d49a','#7b3f2e');drawHouse(W*.88,H*.15,scale*.8,'#ef9e8c','#5f8a52');
+  // rice field
+  ctx.fillStyle='#b8d66d';ctx.fillRect(W*.02,H*.74,W*.16,H*.1);ctx.fillStyle='#86a94d';for(let i=0;i<5;i++)ctx.fillRect(W*.03+i*W*.028,H*.75,W*.012,H*.08);
+}
+function drawHouse(x,y,s,color,roof){ctx.fillStyle='#fff7dc';ctx.fillRect(x,y+25*s,90*s,58*s);ctx.fillStyle=color;ctx.fillRect(x,y+25*s,90*s,58*s);ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x-8*s,y+28*s);ctx.lineTo(x+45*s,y-8*s);ctx.lineTo(x+98*s,y+28*s);ctx.closePath();ctx.fill();ctx.fillStyle='#5d3a28';ctx.fillRect(x+35*s,y+55*s,22*s,28*s);ctx.fillStyle='#94d8df';ctx.fillRect(x+10*s,y+48*s,16*s,14*s);ctx.fillRect(x+65*s,y+48*s,16*s,14*s)}
+function drawField(){ctx.fillStyle='#52b84b';ctx.fillRect(field.x,field.y,field.w,field.h);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2*scale;for(let x=0;x<field.w;x+=70*scale){ctx.beginPath();ctx.moveTo(field.x+x,field.y);ctx.lineTo(field.x+x,field.y+field.h);ctx.stroke()}ctx.strokeStyle='#fff';ctx.lineWidth=4*scale;ctx.strokeRect(field.x,field.y,field.w,field.h);ctx.beginPath();ctx.arc(field.x+field.w/2,field.y+field.h/2,58*scale,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(field.x+field.w/2,field.y);ctx.lineTo(field.x+field.w/2,field.y+field.h);ctx.stroke();
+  drawGoal(field.x,field.y+field.h*.36,false);drawGoal(field.x+field.w,field.y+field.h*.36,true)
+}
+function drawGoal(x,y,mirror){ctx.strokeStyle='#fff';ctx.lineWidth=5*scale;ctx.strokeRect(mirror?x-38*scale:x,y,38*scale,field.h*.28);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1*scale;for(let i=0;i<4;i++){let gx=(mirror?x-38*scale:x)+i*(38*scale/4);ctx.beginPath();ctx.moveTo(gx,y);ctx.lineTo(gx,y+field.h*.28);ctx.stroke()}}
+function drawKid(p,isMain){let s=scale;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy,p.vx||.001)+Math.PI/2);ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(0,14*s,16*s,7*s,0,0,7);ctx.fill();ctx.fillStyle='#7b4a2d';ctx.fillRect(-10*s,5*s,7*s,16*s);ctx.fillRect(4*s,5*s,7*s,16*s);ctx.fillStyle=p.c;ctx.beginPath();ctx.roundRect(-15*s,-12*s,30*s,26*s,8*s);ctx.fill();ctx.fillStyle='#efb68a';ctx.beginPath();ctx.arc(0,-18*s,11*s,0,7);ctx.fill();ctx.fillStyle='#222';ctx.fillRect(-10*s,-27*s,20*s,5*s);ctx.beginPath();ctx.arc(-8*s,-24*s,5*s,0,7);ctx.arc(8*s,-24*s,5*s,0,7);ctx.fill();if(isMain){ctx.fillStyle='#fff';ctx.font=`bold ${12*s}px sans-serif`;ctx.textAlign='center';ctx.fillText('Kamu',0,-38*s)}ctx.restore()}
+function drawBall(){ctx.save();ctx.translate(ball.x,ball.y);ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(3*scale,ball.r*.8,ball.r*.9,ball.r*.35,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,ball.r,0,7);ctx.fill();ctx.fillStyle='#263238';ctx.beginPath();ctx.moveTo(0,-ball.r*.55);ctx.lineTo(ball.r*.45,-ball.r*.25);ctx.lineTo(ball.r*.28,ball.r*.25);ctx.lineTo(-ball.r*.25,ball.r*.3);ctx.lineTo(-ball.r*.48,-ball.r*.22);ctx.closePath();ctx.fill();ctx.fillStyle='#263238';for(let a=0;a<7;a+=2){ctx.beginPath();ctx.arc(Math.cos(a)*ball.r*.75,Math.sin(a)*ball.r*.75,ball.r*.12,0,7);ctx.fill()}ctx.restore()}
+function drawHUD(){ctx.fillStyle='rgba(20,60,35,.72)';roundedRect(W*.5-145*scale,14*scale,290*scale,74*scale,18*scale);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font=`bold ${20*scale}px sans-serif`;ctx.fillText('BOLA KAMPUNG',W*.5,42*scale);ctx.font=`bold ${27*scale}px sans-serif`;ctx.fillText(`${score[0]}  -  ${score[1]}`,W*.5,72*scale);ctx.textAlign='left';ctx.font=`bold ${16*scale}px sans-serif`;ctx.fillText(`⏱ ${Math.ceil(time)}s`,W*.5-130*scale,55*scale);ctx.textAlign='right';ctx.fillText('Desa vs Tamu',W*.5+130*scale,55*scale)}
+function drawJoystick(){if(W<700){ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.arc(85*scale,H-85*scale,55*scale,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(85*scale+joy.x*28*scale,H-85*scale+joy.y*28*scale,23*scale,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';roundedRect(W-145*scale,H-145*scale,95*scale,95*scale,48*scale);ctx.fill();ctx.fillStyle='#2f6d3d';ctx.textAlign='center';ctx.font=`bold ${19*scale}px sans-serif`;ctx.fillText('TENDANG',W-97*scale,H-89*scale)}}
+function drawOverlay(){if(!started||gameOver){ctx.fillStyle='rgba(24,67,38,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font=`bold ${Math.max(28,48*scale)}px sans-serif`;ctx.fillText(gameOver?(score[0]>score[1]?'Menang!':score[0]<score[1]?'Coba Lagi!':'Seri!'):'BOLA KAMPUNG',W/2,H*.38);ctx.font=`${Math.max(16,22*scale)}px sans-serif`;ctx.fillText(gameOver?`${score[0]} - ${score[1]}`:'Sepak bola seru di lapangan desa',W/2,H*.48);ctx.fillStyle='#fbbf24';roundedRect(W/2-110*scale,H*.57,220*scale,62*scale,31*scale);ctx.fill();ctx.fillStyle='#3b2814';ctx.font=`bold ${22*scale}px sans-serif`;ctx.fillText(gameOver?'MAIN LAGI':'MULAI',W/2,H*.57+39*scale)}}
+function draw(){ctx.clearRect(0,0,W,H);drawVillage();drawField();team.forEach((p,i)=>drawKid(p,i===0));foes.forEach(p=>drawKid(p,false));drawBall();particles.forEach(p=>{ctx.globalAlpha=p.a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,3*scale,0,7);ctx.fill();ctx.globalAlpha=1});drawHUD();drawJoystick();drawOverlay()}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function startAt(x,y){if(!started||gameOver){reset()}else if(W<700&&x>W-165*scale&&y>H-165*scale)kick()}
+canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(!started||gameOver){startAt(x,y);return}if(W<700&&x<170*scale&&y>H-170*scale){joy.active=true;joy.id=e.pointerId;canvas.setPointerCapture(e.pointerId);updateJoy(e)}else if(W<700&&x>W-170*scale&&y>H-170*scale)kick()});
+function updateJoy(e){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,dx=x-85*scale,dy=y-(H-85*scale),l=Math.hypot(dx,dy)||1;joy.x=Math.max(-1,Math.min(1,dx/(55*scale)));joy.y=Math.max(-1,Math.min(1,dy/(55*scale)));if(l>55*scale){joy.x=dx/l;joy.y=dy/l}}
+canvas.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.id)updateJoy(e)});canvas.addEventListener('pointerup',e=>{if(e.pointerId===joy.id){joy.active=false;joy.x=joy.y=0}});canvas.addEventListener('pointercancel',()=>{joy.active=false;joy.x=joy.y=0});
+reset();started=false;running=false;
+</script></body></html>
